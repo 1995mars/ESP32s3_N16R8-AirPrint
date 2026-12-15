@@ -2,9 +2,9 @@
   "profile": "thermal",
   "model": "tspl-escpos",
   "name": "Thermal TSPL ESC-POS ESP 32",
-  "version": "12/12/2026.1",
+  "version": "15/12/2026",
   "file": "firmware.bin",
-  "size": 2164179,
-  "sha256": "7b8223f60344b2ace3ca5209de2fb66b97aecec78070f39daa78ff365a379fa8",
-  "notes": "12/12/2026.1: Universal RAW TCP 9100 + Brother Laser GDI (brlaser) + Bilingual EN/VI Web UI + persistent nav-glass navbar"
+  "size": 2164211,
+  "sha256": "1ed7034172faeceed146711f4fa92ab919bd487c4fdc83d2c5b3fdea79902ef4",
+  "notes": "Firmware 15/12/2026."
 }

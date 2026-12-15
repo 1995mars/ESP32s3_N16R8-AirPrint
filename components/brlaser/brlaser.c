@@ -249,13 +249,16 @@ static int write_job_begin(brlaser_job_t *job)
                  "@PJL SET RESOLUTION = %d\n"
                  "@PJL SET ECONOMODE = %s\n"
                  "@PJL SET SOURCETRAY = AUTO\n"
-                 "@PJL SET MEDIATYPE = PLAIN\n"
+                 "@PJL SET MEDIATYPE = PLAIN\n",
+                 res, job->params.economode ? "ON" : "OFF") < 0)
+        return -1;
+    if (job_emit(job,
                  "@PJL SET PAPER = %s\n"
                  "@PJL SET PAGEPROTECT = AUTO\n"
                  "@PJL SET ORIENTATION = PORTRAIT\n"
                  "@PJL ENTER LANGUAGE = PCL\n"
-                 "\033E\033&l1X",
-                 res, job->params.economode ? "ON" : "OFF", paper) < 0)
+                 "\033E\033&l1X\033&u%dD\033*t%dR\033&l0S",
+                 paper, res, res) < 0)
         return -1;
     return 0;
 }

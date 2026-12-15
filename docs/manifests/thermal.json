@@ -1,6 +1,6 @@
 {
   "name": "AirPrint ESP — Thermal TSPL ESC-POS ESP 32",
-  "version": "12/12/2026.1",
+  "version": "15/12/2026",
   "new_install_prompt_erase": false,
   "builds": [
     {

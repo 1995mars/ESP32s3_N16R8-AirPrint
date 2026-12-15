@@ -2,9 +2,9 @@
   "profile": "standard",
   "model": "generic",
   "name": "USB Printer PCL5 PS Brother ESP 32",
-  "version": "12/12/2026.1",
+  "version": "15/12/2026",
   "file": "firmware.bin",
-  "size": 2170643,
-  "sha256": "87f84432722f1a841bb62419b86027fd762f49726cc1231df5d72bd86153470b",
-  "notes": "12/12/2026.1: Universal RAW TCP 9100 + Brother Laser GDI (brlaser) + Bilingual EN/VI Web UI + persistent nav-glass navbar"
+  "size": 2170675,
+  "sha256": "10be7b7b0e7e4e884ffb86d317b0a10679c5e369c7958d8816422898fb2751f3",
+  "notes": "Firmware 15/12/2026. Sửa lỗi lệnh in Brother DCP-L2520D bị hủy khi mở trang đầu."
 }

@@ -26,6 +26,14 @@ Trước khi tự viết driver từ đầu, hãy kiểm tra xem máy in của b
 - **Máy đã có sẵn Wi-Fi / LAN hoạt động tốt:** không cần thêm ESP32-S3.
 - **Mẹo nhanh nếu có sẵn Armbian / Raspberry Pi / PC Linux:** Thay vì phải port driver C vào RAM hạn chế của ESP32-S3, bạn có thể dùng trực tiếp **[AirPrint-Linux-Server](https://github.com/marion001/AirPrint-Linux-Server)** (cài sẵn CUPS + `captdriver`, `foo2zjs`, `brlaser`, `SpliX`, `Gutenprint`, `ESC/P-R` + Web UI Obsidian).
 
+### Canon PIXMA G1010 (USB `04a9:183c`)
+
+Firmware PIXMA hiện chưa có driver AirPrint cho G1010. Việc đăng ký VID/PID với profile iP2700, MG2500 hoặc E3100 làm giao diện báo sẵn sàng, nhưng bản thử trong issue vẫn không kéo giấy và không nhận được phản hồi cho `StartJob`, `ModeShift` hay `EndJob`. Dòng `ESP_OK` trong ảnh xác nhận phía ESP đã gửi xong dữ liệu USB. [Issue #1](https://github.com/marion001/ESP32s3_N16R8-AirPrint/issues/1)
+
+Trên Linux, đã có báo cáo in được bằng CUPS với model **Canon PIXMA G1000** của Gutenprint, nối máy in trực tiếp qua USB. Profile G1000 đó dùng bảng cấu hình mực riêng và lệnh `ESC (t` mở rộng ở cả 300 và 600 dpi cho giấy thường. Đây là dữ liệu tham chiếu để triển khai bộ mã hóa và đối chiếu đầu ra. [Báo cáo in qua CUPS](https://askubuntu.com/questions/1261887/canon-g1010-driver-installation-on-ubuntu-20-04/1294113) · [Bảng chế độ G1000 trong Gutenprint](https://github.com/echiu64/gutenprint/blob/master/src/main/canon-modes.h)
+
+Để xác nhận luồng dữ liệu cho đúng G1010, có thể đối chiếu với bản ghi USBPcap/Wireshark từ một lệnh in A4 giấy thường thành công qua USB. Bản ghi cần có descriptor USB và cả hai chiều bulk IN/OUT từ trước khi gửi lệnh tới khi máy nhả giấy. Nên dùng trang thử không chứa thông tin riêng tư.
+
 ---
 
 ## 2. Quy trình 6 bước tự khảo sát và tích hợp máy in mới

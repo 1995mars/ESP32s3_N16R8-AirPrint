@@ -2,9 +2,9 @@
   "profile": "hp",
   "model": "p1006",
   "name": "HP LaserJet P1102 / P1006 ESP 32",
-  "version": "12/12/2026.1",
+  "version": "15/12/2026",
   "file": "firmware.bin",
-  "size": 2198477,
-  "sha256": "1a8c2638d8cc4acce9c2a0bca12c4bc970a1a8e6293b4ae279af10a968073fef",
-  "notes": "12/12/2026.1: Universal RAW TCP 9100 + Brother Laser GDI (brlaser) + Bilingual EN/VI Web UI + persistent nav-glass navbar"
+  "size": 2198493,
+  "sha256": "a96cdf4a2f4eecf6f59979284026e36361504e5e7eca559557b09b6f933db457",
+  "notes": "Firmware 15/12/2026."
 }

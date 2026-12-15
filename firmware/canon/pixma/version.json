@@ -2,9 +2,9 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "12/12/2026.1",
+  "version": "15/12/2026",
   "file": "firmware.bin",
   "size": 2173320,
-  "sha256": "31ee224d938debc9987c14f272c7ed0e0cf55e6e3c5b40f580d9dedd5922b394",
-  "notes": "12/12/2026.1: Universal RAW TCP 9100 + Brother Laser GDI (brlaser) + Bilingual EN/VI Web UI + persistent nav-glass navbar"
+  "sha256": "e9d96c52e45a1765ac2eabd33081015e54c4ef5a551d127c798e7ce6ee24fa99",
+  "notes": "Firmware 15/12/2026."
 }

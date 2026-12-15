@@ -2,9 +2,9 @@
   "profile": "hp_p1008",
   "model": "p1008",
   "name": "HP LaserJet P1008 TEST ESP 32",
-  "version": "12/12/2026.1",
+  "version": "15/12/2026",
   "file": "firmware.bin",
-  "size": 2186285,
-  "sha256": "6f8a8b27300b81cec7c389cd36384f84b0266eeb3a263c9f41672b9bc1e2867a",
-  "notes": "12/12/2026.1: Universal RAW TCP 9100 + Brother Laser GDI (brlaser) + Bilingual EN/VI Web UI + persistent nav-glass navbar"
+  "size": 2186381,
+  "sha256": "49d89a7113dc0ba8f9324ba59eb3d15b573e48a96fa6c31650173a840eb05adf",
+  "notes": "Firmware 15/12/2026."
 }

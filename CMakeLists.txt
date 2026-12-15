@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.16.0)
-# Version follows the build date (DD/MM/YYYY, optional .rev same-day suffix).
-string(TIMESTAMP _BUILD_DATE "%d/%m/%Y")
-set(PROJECT_VER "${_BUILD_DATE}.1")
+# Keep the release version stable when rebuilding a published profile.
+set(PROJECT_VER "15/12/2026")
 set(PRINTSERVER_PROFILE "all" CACHE STRING "Printer profile: hp, hp_p1008, canon, pixma, standard, thermal, all")
 if(PRINTSERVER_PROFILE STREQUAL "hp")
   add_compile_definitions(PRINTSERVER_PROFILE_HP=1)

@@ -74,7 +74,7 @@ static void decode_line(const uint8_t *enc, size_t enc_len, const uint8_t *ref, 
 
 static void test_line_codec(void)
 {
-    uint8_t ref[604], line[604], dec[604], enc[1400];
+    uint8_t ref[900], line[900], dec[900], enc[1864];
 
     // 1. Blank line -> 0xFF
     memset(ref, 0xAA, sizeof(ref));
@@ -116,11 +116,11 @@ static void test_line_codec(void)
     decode_line(enc, n, ref, dec, sizeof(dec));
     assert(memcmp(dec, line, sizeof(line)) == 0);
 
-    // 5. Worst-case alternating bytes (triggers max_edits=254 fallback)
-    for (size_t i = 0; i < sizeof(line); i++) {
-        ref[i] = (i & 1) ? 0x00 : 0x55;
-        line[i] = (i & 1) ? 0xAA : 0x55;
-    }
+    // 5. Two equal bytes between edits trigger separate records and the edit-count fallback.
+    memset(ref, 0x55, sizeof(ref));
+    memcpy(line, ref, sizeof(line));
+    for (size_t i = 0; i < sizeof(line); i += 3)
+        line[i] = 0xAA;
     n = brlaser_encode_line_delta(line, ref, sizeof(line), enc, sizeof(enc));
     assert(n > 0 && enc[0] == 254);
     decode_line(enc, n, ref, dec, sizeof(dec));
@@ -157,7 +157,7 @@ static void test_driver_stream_and_match(void)
     d = printer_driver_match(0x04f9, 0x0061, "MFG:Brother;CMD:PJL,HBP;MDL:HL-L2300D series;CLS:PRINTER;");
     assert(d && strcmp(d->id, "brother-hl-l2300d") == 0);
 
-    d = printer_driver_match(0x04f9, 0x0331, "MFG:Brother;CMD:PJL,HBP;MDL:DCP-L2520D series;CLS:PRINTER;");
+    d = printer_driver_match(0x04f9, 0x0324, "MFG:Brother;CMD:PJL,HBP;MDL:DCP-L2520D series;CLS:PRINTER;");
     assert(d && strcmp(d->id, "brother-dcp-l2520d") == 0);
 
     d = printer_driver_match(0x04f9, 0x0333, "MFG:Brother;CMD:PJL,HBP;MDL:MFC-L2700DW series;CLS:PRINTER;");
@@ -173,7 +173,7 @@ static void test_driver_stream_and_match(void)
     assert(d && strcmp(d->id, "generic-pcl5") == 0);
 
     // Render full 300 dpi and 600 dpi test pages and check PJL + 1030m/1030M framing
-    d = printer_driver_find("brother-hl-l2300d");
+    d = printer_driver_find("brother-dcp-l2520d");
     assert(d != NULL);
     for (int i = 0; i < 2; i++) {
         int dpi = i == 0 ? 300 : 600;
@@ -195,7 +195,7 @@ static void test_driver_stream_and_match(void)
         assert(strstr(text, "@PJL SET MEDIATYPE = PLAIN") != NULL);
         assert(strstr(text, "@PJL SET PAPER = A4") != NULL);
         assert(strstr(text, "@PJL ENTER LANGUAGE = PCL") != NULL);
-        assert(strstr(text, "\033*b1030m") != NULL);
+        assert(strstr(text, "\033E\033&l1X\033&u600D\033*t600R\033&l0S\033*b1030m") != NULL);
         assert(strstr(text, "1030M\f") != NULL);
         assert(strstr(text, "@PJL EOJ NAME=\"AirPrint\"") != NULL);
         free(text);

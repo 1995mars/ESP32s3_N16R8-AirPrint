@@ -6,8 +6,9 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 
 - **Phát triển & tùy biến:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
 - **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
+- **⚡ Nạp trực tiếp trên trình duyệt (1-Click Web Flasher, không cần cài phần mềm):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Phiên bản chạy trên Linux / Armbian / Raspberry Pi / Docker (đa máy in, hàng nghìn driver CUPS, hỗ trợ cầu USB OTG):** https://github.com/marion001/AirPrint-Linux-Server
-- **Quy ước phiên bản:** Tự động theo ngày build (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày), bản phát hành hiện tại: **`12/12/2026.1`**.
+- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`15/12/2026`**.
 
 ```text
   iOS / macOS / Windows / Android / Trình duyệt / Phần mềm POS
@@ -215,7 +216,13 @@ python tools/package_firmware.py --env canon
 
 ### Bước 2 — Nạp firmware lần đầu qua cổng UART/COM
 
-#### Cách A — Nạp nhanh bằng Python (`tools/flash.py`)
+#### ⚡ Cách 1 (Khuyên dùng) — Nạp trực tiếp trên trình duyệt (1-Click Web Flasher)
+
+- Mở **[AirPrint ESP Web Flasher](https://marion001.github.io/ESP32s3_N16R8-AirPrint/)** bằng **Google Chrome** hoặc **Microsoft Edge** trên máy tính.
+- Chọn 1 trong 6 profile tương ứng với dòng máy in USB của bạn → cắm cáp USB ESP32-S3 → bấm **Nạp Firmware ngay** (tự nạp đủ 4 phân vùng `0x0 / 0x8000 / 0xf000 / 0x20000` và mở luôn hộp thoại cài Wi-Fi qua **Improv Serial**).
+- *(Chủ repo: bật GitHub Pages tại `Settings → Pages → Source: Deploy from a branch → Branch: main / Folder: /docs` để kích hoạt trang flasher này.)*
+
+#### Cách 2 — Nạp nhanh bằng Python (`tools/flash.py`)
 
 ```bash
 python -m pip install esptool pyserial
