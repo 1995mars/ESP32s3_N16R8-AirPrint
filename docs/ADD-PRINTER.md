@@ -28,11 +28,9 @@ Trước khi tự viết driver từ đầu, hãy kiểm tra xem máy in của b
 
 ### Canon PIXMA G1010 (USB `04a9:183c`)
 
-Firmware PIXMA hiện chưa có driver AirPrint cho G1010. Việc đăng ký VID/PID với profile iP2700, MG2500 hoặc E3100 làm giao diện báo sẵn sàng, nhưng bản thử trong issue vẫn không kéo giấy và không nhận được phản hồi cho `StartJob`, `ModeShift` hay `EndJob`. Dòng `ESP_OK` trong ảnh xác nhận phía ESP đã gửi xong dữ liệu USB. [Issue #1](https://github.com/marion001/ESP32s3_N16R8-AirPrint/issues/1)
+Từ bản **`16/12/2026`**, profile **`pixma`** đã bổ sung driver thử nghiệm **`canon-g1010`** (`04a9:183c`, cùng **`canon-g1000`**) theo đúng tham số **Canon PIXMA G1000** trong Gutenprint 5.3.x (`BJL_MODEL_G1000`: bảng mực 7 khe `ESC (t` 24 byte theo thứ tự `K, C, M, Y`, bỏ lệnh `ESC (T`, giữ `ESC (P` 9 byte đuôi `0xff`, `ESC (l` 3 byte, `ESC (v`, kênh raster `CMYK`). [Issue #1](https://github.com/marion001/ESP32s3_N16R8-AirPrint/issues/1) · [Bảng chế độ G1000 trong Gutenprint](https://github.com/echiu64/gutenprint/blob/master/src/main/canon-modes.h)
 
-Trên Linux, đã có báo cáo in được bằng CUPS với model **Canon PIXMA G1000** của Gutenprint, nối máy in trực tiếp qua USB. Profile G1000 đó dùng bảng cấu hình mực riêng và lệnh `ESC (t` mở rộng ở cả 300 và 600 dpi cho giấy thường. Đây là dữ liệu tham chiếu để triển khai bộ mã hóa và đối chiếu đầu ra. [Báo cáo in qua CUPS](https://askubuntu.com/questions/1261887/canon-g1010-driver-installation-on-ubuntu-20-04/1294113) · [Bảng chế độ G1000 trong Gutenprint](https://github.com/echiu64/gutenprint/blob/master/src/main/canon-modes.h)
-
-Để xác nhận luồng dữ liệu cho đúng G1010, có thể đối chiếu với bản ghi USBPcap/Wireshark từ một lệnh in A4 giấy thường thành công qua USB. Bản ghi cần có descriptor USB và cả hai chiều bulk IN/OUT từ trước khi gửi lệnh tới khi máy nhả giấy. Nên dùng trang thử không chứa thông tin riêng tư.
+Driver này **chưa được kiểm chứng trên máy in G1010 vật lý**. Nếu bản `16/12/2026` vẫn chưa kéo giấy, cần đối chiếu bằng bản ghi `diagnostics.txt` (xem `IEEE 1284 ID`) và file USBPcap/Wireshark (`.pcapng`) từ một lệnh in A4 giấy thường thành công trên Windows.
 
 ---
 

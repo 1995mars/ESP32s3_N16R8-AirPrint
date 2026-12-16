@@ -201,6 +201,30 @@ static void test_driver_stream_and_match(void)
         free(text);
         free(out.data);
     }
+
+    // Regression test for Issue #2: URF/PWG passes px == NULL for blank white lines.
+    for (int i = 0; i < 2; i++) {
+        int dpi = i == 0 ? 300 : 600;
+        int sw = 21000 * dpi / 2540;
+        int sh = 29700 * dpi / 2540;
+        mem_buf_t out = {0};
+        printer_io_t io = {.write = mem_write, .ctx = &out};
+        void *job = d->job_begin(d, &io, dpi, 0);
+        assert(job != NULL);
+        assert(d->page_begin(job, sw, sh, 1) == 0);
+        uint8_t *ink = malloc((size_t)sw);
+        assert(ink != NULL);
+        memset(ink, 0x00, (size_t)sw);
+        for (int y = 0; y < sh; y++) {
+            const uint8_t *row = (y >= 400 && y < 410) ? ink : NULL;
+            assert(d->page_line(job, y, row) == 0);
+        }
+        free(ink);
+        assert(d->page_end(job) == 0);
+        assert(d->job_end(job) == 0);
+        assert(out.len > 256);
+        free(out.data);
+    }
 }
 
 int main(void)

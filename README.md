@@ -8,7 +8,7 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 - **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ Nạp trực tiếp trên trình duyệt (1-Click Web Flasher, không cần cài phần mềm):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Phiên bản chạy trên Linux / Armbian / Raspberry Pi / Docker (đa máy in, hàng nghìn driver CUPS, hỗ trợ cầu USB OTG):** https://github.com/marion001/AirPrint-Linux-Server
-- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`15/12/2026`**.
+- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`16/12/2026`**.
 
 ```text
   iOS / macOS / Windows / Android / Trình duyệt / Phần mềm POS

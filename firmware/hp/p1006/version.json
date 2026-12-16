@@ -2,9 +2,9 @@
   "profile": "hp",
   "model": "p1006",
   "name": "HP LaserJet P1102 / P1006 ESP 32",
-  "version": "15/12/2026",
+  "version": "16/12/2026",
   "file": "firmware.bin",
   "size": 2198493,
-  "sha256": "a96cdf4a2f4eecf6f59979284026e36361504e5e7eca559557b09b6f933db457",
-  "notes": "Firmware 15/12/2026."
+  "sha256": "adec68406535640a2c11afa1ae9f8e35a1048a31e5839d020d5f3115a4472078",
+  "notes": "Bản phát hành 16/12/2026 cho HP LaserJet P1102 / P1006 ESP 32"
 }

@@ -1,6 +1,6 @@
 {
   "name": "AirPrint ESP — HP LaserJet P1008 TEST ESP 32",
-  "version": "15/12/2026",
+  "version": "16/12/2026",
   "new_install_prompt_erase": false,
   "builds": [
     {

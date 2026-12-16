@@ -62,6 +62,7 @@ typedef enum {
     BJL_MODEL_E3100,        // E3100 / TS3100
     BJL_MODEL_MP230,        // MP230
     BJL_MODEL_IP2700,       // iP2700, MP250, MP270, MP280, MP490, MP493, MP495, MX340, MX350, MX360, MX410, MX420
+    BJL_MODEL_G1000,        // G1000, G1010 (7-slot KCMY ESC (t, no ESC (T)
     BJL_MODEL_COUNT,
 } bjl_model_id_t;
 
@@ -73,6 +74,9 @@ typedef struct {
     uint8_t esc_v;                         // sends ESC (v (page rotation)
     uint8_t esc_w;                         // sends ESC (w on the first page
     const char *control;                   // BJL control command before the first reset ("SetSilent=OFF"), or NULL
+    uint8_t esc_T;                         // sends ESC (T (CANON_CAP_T); 0 for G1000/G1010
+    uint8_t t_slots;                       // ESC (t ink slot count (13 for MG2400..iP2700, 7 for G1000/G1010)
+    uint8_t t_kcmy;                        // ESC (t slot order: 0 = CMYK, 1 = KCMY (G1000/G1010)
 } bjl_model_t;
 
 typedef enum {

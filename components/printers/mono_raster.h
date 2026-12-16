@@ -8,10 +8,13 @@
 static inline unsigned mono_pack(uint8_t *out, int width, const uint8_t *src,
                                  int source_width, int bpp, int left, int scale_shift, int y)
 {
+    if (!out || !src || width <= 0 || source_width <= 0)
+        return 0;
     static const uint8_t matrix[4][4]={{0,8,2,10},{12,4,14,6},{3,11,1,9},{15,7,13,5}};
     const uint8_t *threshold=matrix[y&3];
     int available=(source_width<<scale_shift)-left;
     if(width>available)width=available;
+    if(width<=0)return 0;
     unsigned ink=0;
     for(int x=0;x<width;x+=8) {
         unsigned bits=0;

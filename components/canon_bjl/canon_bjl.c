@@ -27,12 +27,13 @@ static const char XML_END_JOB[] =
 // (0xff for these models, print-canon.c canon_init_setESC_P), ESC_l_len,
 // CANON_CAP_v, CANON_CAP_w and the control_cmdlist.
 static const bjl_model_t MODELS[BJL_MODEL_COUNT] = {
-    [BJL_MODEL_MG2400] = {"MG2400", 9, 0x00, 3, 1, 0, NULL},
-    [BJL_MODEL_MG2900] = {"MG2900", 9, 0xff, 2, 1, 0, NULL},
-    [BJL_MODEL_IP2800] = {"iP2800", 9, 0xff, 3, 1, 0, NULL},
-    [BJL_MODEL_E3100] = {"E3100", 9, 0xff, 2, 1, 1, NULL},
-    [BJL_MODEL_MP230] = {"MP230", 9, 0x00, 3, 0, 0, NULL},
-    [BJL_MODEL_IP2700] = {"iP2700", 6, 0x00, 3, 0, 0, "SetSilent=OFF"},
+    [BJL_MODEL_MG2400] = {"MG2400", 9, 0x00, 3, 1, 0, NULL, 1, 13, 0},
+    [BJL_MODEL_MG2900] = {"MG2900", 9, 0xff, 2, 1, 0, NULL, 1, 13, 0},
+    [BJL_MODEL_IP2800] = {"iP2800", 9, 0xff, 3, 1, 0, NULL, 1, 13, 0},
+    [BJL_MODEL_E3100] = {"E3100", 9, 0xff, 2, 1, 1, NULL, 1, 13, 0},
+    [BJL_MODEL_MP230] = {"MP230", 9, 0x00, 3, 0, 0, NULL, 1, 13, 0},
+    [BJL_MODEL_IP2700] = {"iP2700", 6, 0x00, 3, 0, 0, "SetSilent=OFF", 1, 13, 0},
+    [BJL_MODEL_G1000] = {"G1000", 9, 0xff, 3, 1, 0, NULL, 0, 7, 1},
 };
 
 // Gutenprint canon_PIXMA_MG2400_modes, the same for every model above:
@@ -315,14 +316,19 @@ int bjl_page_begin(bjl_job_t *j)
     put_be16(b + 2, m->dpi);                        // x resolution
     emit_cmd(j, 'd', b, 4);
 
-    // ESC (t: 3 header bytes + 13 ink slots of {bits, 0, levels}
-    memset(b, 0, 42);
+    // ESC (t: 3 header bytes + t_slots ink slots of {bits, 0, levels}
+    static const int ORDER_CMYK[BJL_NUM_CHANNELS] = {BJL_C, BJL_M, BJL_Y, BJL_K};
+    static const int ORDER_KCMY[BJL_NUM_CHANNELS] = {BJL_K, BJL_C, BJL_M, BJL_Y};
+    const int *order = model->t_kcmy ? ORDER_KCMY : ORDER_CMYK;
+    uint16_t t_len = (uint16_t)(3 + model->t_slots * 3);
+    memset(b, 0, t_len);
     memcpy(b, m->t_head, 3);
-    for (int c = 0; c < BJL_NUM_CHANNELS; c++) {
-        b[3 + c * 3] = m->bits[c];
-        b[3 + c * 3 + 2] = m->levels[c];
+    for (int s = 0; s < BJL_NUM_CHANNELS; s++) {
+        int c = order[s];
+        b[3 + s * 3] = m->bits[c];
+        b[3 + s * 3 + 2] = m->levels[c];
     }
-    emit_cmd(j, 't', b, 42);
+    emit_cmd(j, 't', b, t_len);
 
     b[0] = 0x30;                                    // model id 3 << 4, colour
     b[1] = BJL_MEDIA_PLAIN;
@@ -347,7 +353,8 @@ int bjl_page_begin(bjl_job_t *j)
     emit_cmd(j, 'P', escP, model->esc_P_len);
 
     static const uint8_t escT[] = {0x03, 0x04, 0x04};   // cartridge: both (black + colour)
-    emit_cmd(j, 'T', escT, sizeof(escT));
+    if (model->esc_T)
+        emit_cmd(j, 'T', escT, sizeof(escT));
     static const uint8_t escl[] = {0x34, 0x00, 0x00};   // rear tray, plain media[, gap]
     emit_cmd(j, 'l', escl, model->esc_l_len);
     b[0] = 0x00;                                    // no page rotation
