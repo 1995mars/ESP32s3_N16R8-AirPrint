@@ -4,6 +4,7 @@
 #include "debug.h"
 #include "hp_firmware.h"
 #include "airprint_esp.h"
+#include "wol_settings.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -432,7 +433,7 @@ static bool reboot_http(airprint_http_t *h, const char *method, const char *path
 
 static bool web_http(airprint_http_t *h, const char *method, const char *path)
 {
-    return printer_name_http(h, method, path) || reboot_http(h, method, path) ||
+    return printer_name_http(h, method, path) || reboot_http(h, method, path) || wol_settings_http(h, method, path) ||
            scan_service_http(h, method, path) || events_http(h, method, path) ||
            webui_http(h, method, path);
 }

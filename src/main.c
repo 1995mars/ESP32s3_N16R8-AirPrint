@@ -38,6 +38,8 @@
 #include "status_led.h"
 #include "usb_printer.h"
 #include "wifi.h"
+#include "telegram_bot.h"
+#include "wol.h"
 
 static const char *TAG = "main";
 
@@ -143,7 +145,8 @@ static void on_double_press(void)
 // own. The press has already turned the screen on.
 static void on_user_button(void)
 {
-    ESP_LOGI(TAG, "user button (GPIO%d) pressed: no action assigned", CONFIG_USER_BUTTON_GPIO);
+    ESP_LOGI(TAG, "user button (GPIO%d): Wake-on-LAN", CONFIG_USER_BUTTON_GPIO);
+    wol_send_first();
 }
 
 static void input_pullup(int pin)
@@ -289,6 +292,8 @@ void app_main(void)
         if (airprint_esp_start(HOSTNAME, on_airprint_job) != ESP_OK)
             ESP_LOGE(TAG, "AirPrint failed to start");
         cloud_update_start();
+        wol_monitor_start();
+        telegram_bot_start();
         if (hp_raw_bridge_start() != ESP_OK)
             ESP_LOGE(TAG, "RAW TCP 9100 bridge failed to start");
         if (debug)

@@ -49,6 +49,7 @@
   const utilTabs = $derived([
     { id: 'setup', label: t('tabSetup') },
     { id: 'network', label: t('tabNetwork') },
+    { id: 'wol', label: t('tabWol') },
     { id: 'update', label: t('tabUpdate') },
     { id: 'diagnostics', label: t('tabLogs') },
   ]);

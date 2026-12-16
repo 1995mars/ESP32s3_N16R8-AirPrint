@@ -15,7 +15,10 @@ INC = -I../components/brlaser/include -I../components/xqx/vendor -I../components
       -I../components/scanner/include -I../components/scanner -I../components/webui/include \
       -I../components/oled/include
 
-all: status_led_host reconnect_host mono_host bjl_host airprint_host scan_host oled_host capt_host improv_host hp_host memory_host standard_host brlaser_host network_config_host hp_bootstrap_host portal_dns_host
+all: status_led_host reconnect_host mono_host bjl_host airprint_host scan_host oled_host capt_host improv_host hp_host memory_host standard_host brlaser_host network_config_host hp_bootstrap_host portal_dns_host wol_host
+
+wol_host: wol_host.c ../components/wol_core/wol_core.c ../components/wol_core/include/wol_core.h
+	$(CC) $(CFLAGS) -I../components/wol_core/include wol_host.c ../components/wol_core/wol_core.c -o $@
 
 bjl_host: bjl_host.c $(BJL) $(PRINTERS) ../components/airprint/printer_driver.c ../components/canon_bjl/include/*.h \
           ../components/airprint/include/printer_driver.h

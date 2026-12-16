@@ -72,10 +72,10 @@ void cloud_update_arm(void) {
 
 static bool load_auto_setting(void) {
   nvs_handle_t h;
-  uint8_t val = 1;
+  uint8_t val = 0;   // -wol build: off unless turned on in /update
   if (nvs_open("ota_cfg", NVS_READONLY, &h) == ESP_OK) {
     if (nvs_get_u8(h, "auto", &val) != ESP_OK)
-      val = 1;
+      val = 0;
     nvs_close(h);
   }
   return val != 0;
@@ -522,6 +522,10 @@ void cloud_update_start(void) {
   taskEXIT_CRITICAL(&lock);
   ESP_LOGI("cloud_update", "Git OTA source: %s%sversion.json (auto=%s)",
            APP_CLOUD_BASE, APP_OTA_PATH, en ? "on" : "off");
+  if (!APP_CLOUD_BASE[0]) {   // no update source in this build: never check GitHub
+    ESP_LOGI("cloud_update", "no FIRMWARE_UPDATE_BASE_URL: automatic updates disabled");
+    return;
+  }
   xTaskCreate(auto_ota_task, "ota_auto", 3072, NULL, 2, NULL);
 }
 

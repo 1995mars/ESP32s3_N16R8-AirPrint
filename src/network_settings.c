@@ -4,6 +4,7 @@
 #include "brand.h"
 #include "usb_printer.h"
 #include "nvs.h"
+#include "local_config.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "esp_log.h"
@@ -18,11 +19,13 @@ static void restart_idle(void *ctx) {
     esp_restart();
 }
 void network_settings_load(network_config_t *c) {
-    memset(c,0,sizeof(*c)); nvs_handle_t h;
+    memset(c,0,sizeof(*c)); nvs_handle_t h; bool saved=false;
     if(nvs_open("print_net",NVS_READONLY,&h)==ESP_OK) {
-        size_t n=sizeof(*c); if(nvs_get_blob(h,"v1",c,&n)!=ESP_OK || n!=sizeof(*c)) memset(c,0,sizeof(*c));
+        size_t n=sizeof(*c); saved=nvs_get_blob(h,"v1",c,&n)==ESP_OK && n==sizeof(*c); if(!saved) memset(c,0,sizeof(*c));
         nvs_close(h);
     }
+    // nothing saved yet (fresh flash): the build's default static address from .env, if any
+    if(!saved && STATIC_IP[0] && !network_config_parse(c,STATIC_IP,STATIC_MASK,STATIC_GW,STATIC_DNS)) memset(c,0,sizeof(*c));
 }
 esp_err_t network_settings_save(const network_config_t *c) {
     nvs_handle_t h; esp_err_t e=nvs_open("print_net",NVS_READWRITE,&h);

@@ -73,3 +73,7 @@ src/hp_p1006_blob.c
 /host/hp_p1008_host
 
 /host/hp_p1006_profile_host
+
+/host/wol_host
+/host/wol_host.exe
+/host/wol_host.pdb

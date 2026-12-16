@@ -20,11 +20,11 @@
   import { ui, toast } from './lib/ui.svelte';
   import { i18n, t } from './lib/i18n.svelte';
 
-  const ROUTES = ['printer', 'scanner', 'files', 'process', 'setup', 'network', 'update', 'diagnostics'] as const;
+  const ROUTES = ['printer', 'scanner', 'files', 'process', 'setup', 'network', 'wol', 'update', 'diagnostics'] as const;
   type Route = (typeof ROUTES)[number];
 
   function isSystemTab(r: Route): r is SystemTab {
-    return r === 'setup' || r === 'network' || r === 'update' || r === 'diagnostics';
+    return r === 'setup' || r === 'network' || r === 'wol' || r === 'update' || r === 'diagnostics';
   }
 
   const routeTitle = (r: Route): string => {
@@ -41,6 +41,8 @@
         return t('tabSetup');
       case 'network':
         return t('tabNetwork');
+      case 'wol':
+        return t('tabWol');
       case 'update':
         return t('tabUpdate');
       case 'diagnostics':

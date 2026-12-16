@@ -89,7 +89,8 @@ def main():
     if os.environ.get("FIRMWARE_UPDATE_BASE_URL"):
         values["FIRMWARE_UPDATE_BASE_URL"]=os.environ["FIRMWARE_UPDATE_BASE_URL"]
     update_base=values.get("FIRMWARE_UPDATE_BASE_URL", "")
-    if not update_base.startswith("https://") or not update_base.endswith("/"):
+    # empty = no update source: the firmware never checks GitHub (see cloud_update_start)
+    if update_base and (not update_base.startswith("https://") or not update_base.endswith("/")):
         raise SystemExit("FIRMWARE_UPDATE_BASE_URL must use HTTPS and end in / ")
     lines = ["// Generated from .env.example and .env by tools/gen_local_config.py. Do not edit.",
              "#pragma once", ""]
