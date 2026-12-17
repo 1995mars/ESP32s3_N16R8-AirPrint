@@ -25,6 +25,7 @@ static const char *TAG = "tg_bot";
 
 #define API "https://api.telegram.org/bot"
 #define RESP_MAX (16 * 1024)
+#define IP_INFO_URL "https://ipinfo.io/json"     // the network's public IP, provider and city
 #define POLL_TIMEOUT_S 50
 #define WAKE_WAIT_S 120
 #define BOOT_MSG_TRIES 5
@@ -61,15 +62,12 @@ void telegram_bot_reload(void)
         xTaskNotifyGive(s_task);
 }
 
-// One request to the Bot API. The URL holds the token: it is never logged.
+// One HTTPS request. The URL may hold the bot token: it is never logged.
 // Returns the HTTP status, or -1 on a network error. The body goes to s_resp only with
 // keep, which is for the bot task: another task must not overwrite what it is reading.
-static int tg_request(const char *token, const char *method_and_query, const char *json, int timeout_ms, bool keep)
+static int https_request(const char *url, const char *json, int timeout_ms, bool keep)
 {
     if (!s_resp || !s_http_lock)
-        return -1;
-    char url[256];
-    if (snprintf(url, sizeof(url), API "%s/%s", token, method_and_query) >= (int)sizeof(url))
         return -1;
     xSemaphoreTake(s_http_lock, portMAX_DELAY);
     esp_http_client_config_t cfg = {
@@ -83,7 +81,6 @@ static int tg_request(const char *token, const char *method_and_query, const cha
     };
     int status = -1, total = 0;
     esp_http_client_handle_t c = esp_http_client_init(&cfg);
-    memset(url, 0, sizeof(url));
     if (!c)
         goto out;
     int len = json ? (int)strlen(json) : 0;
@@ -105,6 +102,17 @@ out:
     if (keep)
         s_resp[status < 0 ? 0 : total] = 0;
     xSemaphoreGive(s_http_lock);
+    return status;
+}
+
+// One request to the Bot API
+static int tg_request(const char *token, const char *method_and_query, const char *json, int timeout_ms, bool keep)
+{
+    char url[256];
+    int status = -1;
+    if (snprintf(url, sizeof(url), API "%s/%s", token, method_and_query) < (int)sizeof(url))
+        status = https_request(url, json, timeout_ms, keep);
+    memset(url, 0, sizeof(url));
     return status;
 }
 
@@ -291,15 +299,45 @@ static void do_list(const wol_config_t *c)
     send_message(c->token, c->chat_id, s_text, markup);
 }
 
+// A string of the IP lookup's answer; "" when missing or implausibly long
+static const char *info_str(const cJSON *j, const char *key)
+{
+    const cJSON *v = cJSON_GetObjectItemCaseSensitive(j, key);
+    return cJSON_IsString(v) && strlen(v->valuestring) <= 80 ? v->valuestring : "";
+}
+
+// The public side of the network, as speed test sites show it (bot task only: uses s_resp)
+static void public_ip_text(char *out, size_t size)
+{
+    int st = https_request(IP_INFO_URL, NULL, 8000, true);
+    cJSON *j = st == 200 ? cJSON_Parse(s_resp) : NULL;
+    const char *ip = info_str(j, "ip"), *isp = info_str(j, "org");
+    const char *city = info_str(j, "city"), *country = info_str(j, "country");
+    if (!strncmp(isp, "AS", 2)) {       // "AS7552 Viettel Group": without the network number
+        const char *name = isp + 2 + strspn(isp + 2, "0123456789");
+        if (name > isp + 2 && *name == ' ')
+            isp = name + 1;
+    }
+    if (!ip[0]) {
+        ESP_LOGW(TAG, "public IP lookup failed: HTTP %d", st);
+        snprintf(out, size, "🌐 IP mạng: không lấy được");
+    } else {
+        snprintf(out, size, "🌐 IP mạng: %s%s%s%s%s%s%s", ip, isp[0] ? "\n🏢 Nhà mạng: " : "", isp,
+                 city[0] || country[0] ? "\n📍 Khu vực: " : "", city, city[0] && country[0] ? ", " : "", country);
+    }
+    cJSON_Delete(j);
+}
+
 static void do_status(const wol_config_t *c)
 {
-    char ip[20] = "";
+    char ip[20] = "", net[420];
+    public_ip_text(net, sizeof(net));
     wifi_get_ip(ip, sizeof(ip));
     int64_t up = esp_timer_get_time() / 1000000;
     snprintf(s_text, sizeof(s_text),
-             "🖨️ Máy in: %s\n📶 ESP32: %s, WiFi %d dBm, chạy %" PRId64 " giờ %" PRId64 " phút\n\n💻 Máy tính:",
+             "🖨️ Máy in: %s\n📶 ESP32: %s, WiFi %d dBm, chạy %" PRId64 " giờ %" PRId64 " phút\n\n%s\n\n💻 Máy tính:",
              usb_printer_connected() ? (usb_printer_job_active() ? "đang in" : "đã kết nối") : "chưa cắm",
-             ip, wifi_rssi(), up / 3600, up / 60 % 60);
+             ip, wifi_rssi(), up / 3600, up / 60 % 60, net);
     int n = wol_pcs_load(s_list);
     if (n)
         list_pcs(n, NULL);
