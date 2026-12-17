@@ -1,6 +1,6 @@
 {
   "name": "AirPrint ESP — Canon PIXMA USB ESP 32",
-  "version": "12/12/2026.1",
+  "version": "16/12/2026",
   "new_install_prompt_erase": false,
   "builds": [
     {

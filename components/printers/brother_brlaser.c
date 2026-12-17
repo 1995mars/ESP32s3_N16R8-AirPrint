@@ -140,7 +140,8 @@ static int br_line(void *ctx, int y, const uint8_t *px)
         if (out_y < j->top || j->rows_out >= j->h)
             continue;
         memset(j->row, 0, (size_t)j->stride);
-        mono_pack(j->row, j->w, px, j->sw, j->bpp, j->left, j->scale_shift, out_y);
+        if (px)
+            mono_pack(j->row, j->w, px, j->sw, j->bpp, j->left, j->scale_shift, out_y);
         if (br_emit_row(j) < 0)
             return -1;
     }

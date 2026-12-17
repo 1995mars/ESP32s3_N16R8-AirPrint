@@ -7,6 +7,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef ESP_PLATFORM
+#include "esp_heap_caps.h"
+#endif
+
+static void *brlaser_alloc_bulk(size_t size)
+{
+#ifdef ESP_PLATFORM
+    void *p = heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (p)
+        return p;
+#endif
+    return malloc(size);
+}
 
 static bool push_byte(uint8_t *out, size_t cap, size_t *pos, uint8_t b)
 {
@@ -249,13 +262,16 @@ static int write_job_begin(brlaser_job_t *job)
                  "@PJL SET RESOLUTION = %d\n"
                  "@PJL SET ECONOMODE = %s\n"
                  "@PJL SET SOURCETRAY = AUTO\n"
-                 "@PJL SET MEDIATYPE = PLAIN\n"
+                 "@PJL SET MEDIATYPE = PLAIN\n",
+                 res, job->params.economode ? "ON" : "OFF") < 0)
+        return -1;
+    if (job_emit(job,
                  "@PJL SET PAPER = %s\n"
                  "@PJL SET PAGEPROTECT = AUTO\n"
                  "@PJL SET ORIENTATION = PORTRAIT\n"
                  "@PJL ENTER LANGUAGE = PCL\n"
-                 "\033E\033&l1X",
-                 res, job->params.economode ? "ON" : "OFF", paper) < 0)
+                 "\033E\033&l1X\033&u%dD\033*t%dR\033&l0S",
+                 paper, res, res) < 0)
         return -1;
     return 0;
 }
@@ -268,7 +284,7 @@ int brlaser_job_init(brlaser_job_t *job, brlaser_write_fn write_fn, void *ctx, c
     job->write = write_fn;
     job->ctx = ctx;
     job->params = *params;
-    job->band_buf = malloc(BRLASER_MAX_BLOCK_BYTES);
+    job->band_buf = brlaser_alloc_bulk(BRLASER_MAX_BLOCK_BYTES);
     if (!job->band_buf)
         return -1;
     return 0;

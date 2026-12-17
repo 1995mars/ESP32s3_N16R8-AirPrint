@@ -2,9 +2,9 @@
   "profile": "standard",
   "model": "generic",
   "name": "USB Printer PCL5 PS Brother ESP 32",
-  "version": "12/12/2026.1",
+  "version": "16/12/2026",
   "file": "firmware.bin",
-  "size": 2170643,
-  "sha256": "87f84432722f1a841bb62419b86027fd762f49726cc1231df5d72bd86153470b",
-  "notes": "12/12/2026.1: Universal RAW TCP 9100 + Brother Laser GDI (brlaser) + Bilingual EN/VI Web UI + persistent nav-glass navbar"
+  "size": 2170739,
+  "sha256": "a8312499d4d2c91da6427dc9418c8c36c15dd339c3974a2645a218321a502e24",
+  "notes": "Bản phát hành 16/12/2026 cho USB Printer PCL5 PS Brother ESP 32"
 }

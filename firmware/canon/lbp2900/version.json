@@ -2,9 +2,9 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "12/12/2026.1",
+  "version": "16/12/2026",
   "file": "firmware.bin",
   "size": 2178586,
-  "sha256": "102649c63a77c183c9a31f8a5cecf8f72dbbbc74d7de9b04f068c4a54ad93778",
-  "notes": "12/12/2026.1: Universal RAW TCP 9100 + Brother Laser GDI (brlaser) + Bilingual EN/VI Web UI + persistent nav-glass navbar"
+  "sha256": "a92b00d37955bf64a40bf7695749b1c681b7a7a2a51bf5dc9f01d96721d2685b",
+  "notes": "Bản phát hành 16/12/2026 cho Canon LBP CAPT ESP 32"
 }

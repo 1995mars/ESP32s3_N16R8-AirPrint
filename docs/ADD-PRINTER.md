@@ -26,6 +26,12 @@ Trước khi tự viết driver từ đầu, hãy kiểm tra xem máy in của b
 - **Máy đã có sẵn Wi-Fi / LAN hoạt động tốt:** không cần thêm ESP32-S3.
 - **Mẹo nhanh nếu có sẵn Armbian / Raspberry Pi / PC Linux:** Thay vì phải port driver C vào RAM hạn chế của ESP32-S3, bạn có thể dùng trực tiếp **[AirPrint-Linux-Server](https://github.com/marion001/AirPrint-Linux-Server)** (cài sẵn CUPS + `captdriver`, `foo2zjs`, `brlaser`, `SpliX`, `Gutenprint`, `ESC/P-R` + Web UI Obsidian).
 
+### Canon PIXMA G1010 (USB `04a9:183c`)
+
+Từ bản **`16/12/2026`**, profile **`pixma`** đã bổ sung driver thử nghiệm **`canon-g1010`** (`04a9:183c`, cùng **`canon-g1000`**) theo đúng tham số **Canon PIXMA G1000** trong Gutenprint 5.3.x (`BJL_MODEL_G1000`: bảng mực 7 khe `ESC (t` 24 byte theo thứ tự `K, C, M, Y`, bỏ lệnh `ESC (T`, giữ `ESC (P` 9 byte đuôi `0xff`, `ESC (l` 3 byte, `ESC (v`, kênh raster `CMYK`). [Issue #1](https://github.com/marion001/ESP32s3_N16R8-AirPrint/issues/1) · [Bảng chế độ G1000 trong Gutenprint](https://github.com/echiu64/gutenprint/blob/master/src/main/canon-modes.h)
+
+Driver này **chưa được kiểm chứng trên máy in G1010 vật lý**. Nếu bản `16/12/2026` vẫn chưa kéo giấy, cần đối chiếu bằng bản ghi `diagnostics.txt` (xem `IEEE 1284 ID`) và file USBPcap/Wireshark (`.pcapng`) từ một lệnh in A4 giấy thường thành công trên Windows.
+
 ---
 
 ## 2. Quy trình 6 bước tự khảo sát và tích hợp máy in mới
