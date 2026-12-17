@@ -445,9 +445,11 @@ static const char *reset_text(void)
 
 static esp_err_t send_boot_message(const wol_config_t *c)
 {
-    char ip[20] = "", msg[256];
+    char ip[20] = "", net[420], msg[720];
     wifi_get_ip(ip, sizeof(ip));
-    snprintf(msg, sizeof(msg), "🔌 ESP32 đã khởi động\n📶 IP: %s\nℹ️ Lý do: %s\nGõ /menu để điều khiển.", ip, reset_text());
+    public_ip_text(net, sizeof(net));
+    snprintf(msg, sizeof(msg), "🔌 ESP32 đã khởi động\n📶 IP ESP32: %s\nℹ️ Lý do: %s\n\n%s\n\nGõ /menu để điều khiển.",
+             ip, reset_text(), net);
     return send_text_with(c->token, c->chat_id, msg);
 }
 
