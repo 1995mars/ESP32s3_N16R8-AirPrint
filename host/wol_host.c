@@ -87,6 +87,17 @@ static void test_wake_data(void)
     assert(!tg_parse_wake_data("w:AABBCCDDEEF", m));
     assert(!tg_parse_wake_data("w:AABBCCDDEEGG", m));
     assert(!tg_parse_wake_data("", m) && !tg_parse_wake_data(NULL, m));
+
+    assert(tg_parse_command("/menu") == TG_CMD_MENU);
+    assert(tg_parse_command("/Menu@MyHomeBot") == TG_CMD_MENU);
+    assert(tg_parse_action("wall", m) == TG_ACT_WAKE_ALL);
+    assert(tg_parse_action("r", m) == TG_ACT_REFRESH);
+    assert(tg_parse_action("m:list", m) == TG_ACT_LIST);
+    assert(tg_parse_action("m:status", m) == TG_ACT_STATUS);
+    assert(tg_parse_action(d, m) == TG_ACT_WAKE && !memcmp(m, M, 6));
+    assert(tg_parse_action("", m) == TG_ACT_NONE);
+    assert(tg_parse_action(NULL, m) == TG_ACT_NONE);
+    assert(tg_parse_action("w:zz", m) == TG_ACT_NONE);
 }
 
 int main(void)

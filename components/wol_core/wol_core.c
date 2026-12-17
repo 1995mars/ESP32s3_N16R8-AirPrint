@@ -87,6 +87,23 @@ bool tg_parse_wake_data(const char *data, uint8_t mac[6])
     return data && strlen(data) == TG_WAKE_DATA_LEN - 1 && data[0] == 'w' && data[1] == ':' && wol_parse_mac(data + 2, mac);
 }
 
+tg_act_t tg_parse_action(const char *data, uint8_t mac[6])
+{
+    if (!data)
+        return TG_ACT_NONE;
+    if (!strcmp(data, "wall"))
+        return TG_ACT_WAKE_ALL;
+    if (!strcmp(data, "r"))
+        return TG_ACT_REFRESH;
+    if (!strcmp(data, "m:list"))
+        return TG_ACT_LIST;
+    if (!strcmp(data, "m:status"))
+        return TG_ACT_STATUS;
+    if (tg_parse_wake_data(data, mac))
+        return TG_ACT_WAKE;
+    return TG_ACT_NONE;
+}
+
 tg_cmd_t tg_parse_command(const char *text)
 {
     if (!text || text[0] != '/')
@@ -109,5 +126,7 @@ tg_cmd_t tg_parse_command(const char *text)
         return TG_CMD_START;
     if (!strcmp(word, "help"))
         return TG_CMD_HELP;
+    if (!strcmp(word, "menu"))
+        return TG_CMD_MENU;
     return TG_CMD_NONE;
 }

@@ -146,8 +146,8 @@ esp_err_t telegram_bot_send_text(int64_t chat_id, const char *text)
 }
 
 static const char HELP[] =
-    "Lệnh:\n/list — danh sách máy tính, bấm nút để bật từng máy\n/bat — bật máy tính (nhiều máy thì hiện danh sách)\n"
-    "/trangthai — trạng thái các máy tính, máy in và ESP32\n/help — trợ giúp";
+    "Lệnh:\n/menu — bảng điều khiển (nút bấm)\n/list — danh sách máy tính\n/bat — bật máy tính\n"
+    "/trangthai — trạng thái máy in và ESP32\n/help — trợ giúp";
 static const char NO_PC[] = "⚠️ Chưa có máy tính nào. Mở trang web của ESP32, tab Bật PC để thêm tên và MAC.";
 
 static bool waiting(void)
@@ -223,11 +223,25 @@ static void do_wake(const wol_config_t *c, const wol_pc_t *pc)
     send_text_with(c->token, c->chat_id, msg);
 }
 
-// Appends "🟢 name" lines for s_list[0..n) to s_text; a "wake" button for each computer
-// that is not known to be on goes into rows (may be NULL).
+// Adds one inline button {text, callback_data} to an existing row array.
+static void add_button(cJSON *row, const char *text, const char *data)
+{
+    cJSON *b = cJSON_CreateObject();
+    if (!b)
+        return;
+    cJSON_AddStringToObject(b, "text", text);
+    cJSON_AddStringToObject(b, "callback_data", data);
+    cJSON_AddItemToArray(row, b);
+}
+
+// Appends "🟢 name" status lines for s_list[0..n) to s_text. When rows != NULL, a "⚡ name"
+// wake button (2 per row) is added for each computer not known to be on, then a control row
+// [⚡ Bật tất cả][🔄 Làm mới] ("Bật tất cả" only when at least one computer is off).
 static void list_pcs(int n, cJSON *rows)
 {
     size_t len = strlen(s_text);
+    cJSON *pending = NULL;      // first button of a not-yet-full two-button row
+    bool any_off = false;
     for (int i = 0; i < n; i++) {
         const wol_pc_t *pc = &s_list[i];
         bool up = pc->ip[0] && wol_ping(pc->ip, 1000);
@@ -237,15 +251,31 @@ static void list_pcs(int n, cJSON *rows)
         uint8_t mac[6];
         if (!rows || up || !wol_parse_mac(pc->mac, mac))
             continue;
+        any_off = true;
         char label[WOL_NAME_MAX + 16], data[TG_WAKE_DATA_LEN];
-        snprintf(label, sizeof(label), "⚡ Bật %.*s", WOL_NAME_MAX - 1, pc->name);
+        snprintf(label, sizeof(label), "⚡ %.*s", WOL_NAME_MAX - 1, pc->name);
         tg_format_wake_data(mac, data);
-        cJSON *row = cJSON_CreateArray(), *b = cJSON_CreateObject();
-        cJSON_AddStringToObject(b, "text", label);
-        cJSON_AddStringToObject(b, "callback_data", data);
-        cJSON_AddItemToArray(row, b);
-        cJSON_AddItemToArray(rows, row);
+        if (pending) {
+            cJSON *rrow = cJSON_CreateArray();
+            cJSON_AddItemToArray(rrow, pending);
+            add_button(rrow, label, data);
+            cJSON_AddItemToArray(rows, rrow);
+            pending = NULL;
+        } else {
+            cJSON *rrow = cJSON_CreateArray();
+            add_button(rrow, label, data);
+            pending = rrow;         // hold this one-button row; a second button may join it
+        }
     }
+    if (!rows)
+        return;
+    if (pending)
+        cJSON_AddItemToArray(rows, pending);
+    cJSON *ctrl = cJSON_CreateArray();
+    if (any_off)
+        add_button(ctrl, "⚡ Bật tất cả", "wall");
+    add_button(ctrl, "🔄 Làm mới", "r");
+    cJSON_AddItemToArray(rows, ctrl);
 }
 
 static void do_list(const wol_config_t *c)
@@ -278,6 +308,80 @@ static void do_status(const wol_config_t *c)
     send_text_with(c->token, c->chat_id, s_text);
 }
 
+// Main control panel: a message with the top-level buttons.
+static void do_menu(const wol_config_t *c)
+{
+    cJSON *markup = cJSON_CreateObject();
+    cJSON *kb = cJSON_AddArrayToObject(markup, "inline_keyboard");
+    cJSON *r1 = cJSON_CreateArray();
+    add_button(r1, "💻 Danh sách", "m:list");
+    add_button(r1, "📊 Trạng thái", "m:status");
+    cJSON_AddItemToArray(kb, r1);
+    cJSON *r2 = cJSON_CreateArray();
+    add_button(r2, "⚡ Bật tất cả", "wall");
+    cJSON_AddItemToArray(kb, r2);
+    cJSON *r3 = cJSON_CreateArray();
+    add_button(r3, "🔄 Làm mới", "r");
+    cJSON_AddItemToArray(kb, r3);
+    send_message(c->token, c->chat_id, "🏠 Điều khiển ESP32\nChọn một mục bên dưới:", markup);
+}
+
+// Sends a magic packet to every computer not already known to be on.
+static void do_wake_all(const wol_config_t *c)
+{
+    int n = wol_pcs_load(s_list);
+    int sent = 0;
+    for (int i = 0; i < n; i++) {
+        const wol_pc_t *pc = &s_list[i];
+        if (pc->ip[0] && wol_ping(pc->ip, 1000))
+            continue;       // already on
+        uint8_t mac[6];
+        if (!wol_parse_mac(pc->mac, mac) || wol_send(mac) != ESP_OK)
+            continue;
+        sent++;
+        if (pc->ip[0])
+            wait_for(pc);
+    }
+    char msg[160];
+    if (!n)
+        snprintf(msg, sizeof(msg), "%s", NO_PC);
+    else if (!sent)
+        snprintf(msg, sizeof(msg), "💻 Các máy đang bật sẵn (hoặc không gửi được lệnh).");
+    else
+        snprintf(msg, sizeof(msg), "⚡ Đã gửi lệnh bật %d máy đang tắt, đang chờ máy lên mạng…", sent);
+    send_text_with(c->token, c->chat_id, msg);
+}
+
+// Refresh: rebuild the computer list and edit the message the button is attached to, in place.
+static void edit_list(const wol_config_t *c, int64_t chat_id, int64_t message_id)
+{
+    int n = wol_pcs_load(s_list);
+    cJSON *markup = NULL;
+    if (!n) {
+        snprintf(s_text, sizeof(s_text), "%s", NO_PC);
+    } else {
+        snprintf(s_text, sizeof(s_text), "💻 Danh sách máy tính");
+        markup = cJSON_CreateObject();
+        list_pcs(n, cJSON_AddArrayToObject(markup, "inline_keyboard"));
+    }
+    cJSON *j = cJSON_CreateObject();
+    if (!j) {
+        cJSON_Delete(markup);
+        return;
+    }
+    if (markup)
+        cJSON_AddItemToObject(j, "reply_markup", markup);
+    cJSON_AddNumberToObject(j, "chat_id", (double)chat_id);
+    cJSON_AddNumberToObject(j, "message_id", (double)message_id);
+    cJSON_AddStringToObject(j, "text", s_text);
+    char *body = cJSON_PrintUnformatted(j);
+    cJSON_Delete(j);
+    if (body) {
+        tg_request(c->token, "editMessageText", body, 15000, false);
+        free(body);
+    }
+}
+
 static const char *reset_text(void)
 {
     switch (esp_reset_reason()) {
@@ -305,7 +409,7 @@ static esp_err_t send_boot_message(const wol_config_t *c)
 {
     char ip[20] = "", msg[256];
     wifi_get_ip(ip, sizeof(ip));
-    snprintf(msg, sizeof(msg), "🔌 ESP32 đã khởi động\n📶 IP: %s\nℹ️ Lý do: %s\nGõ /list để xem và bật máy tính.", ip, reset_text());
+    snprintf(msg, sizeof(msg), "🔌 ESP32 đã khởi động\n📶 IP: %s\nℹ️ Lý do: %s\nGõ /menu để điều khiển.", ip, reset_text());
     return send_text_with(c->token, c->chat_id, msg);
 }
 
@@ -315,24 +419,45 @@ static void handle_callback(const wol_config_t *c, cJSON *q)
     cJSON *id = cJSON_GetObjectItemCaseSensitive(q, "id"), *data = cJSON_GetObjectItemCaseSensitive(q, "data");
     cJSON *m = cJSON_GetObjectItemCaseSensitive(q, "message");
     cJSON *chat = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(m, "chat"), "id");
+    cJSON *mid = cJSON_GetObjectItemCaseSensitive(m, "message_id");
     if (!c->chat_id || !cJSON_IsNumber(chat) || (int64_t)chat->valuedouble != c->chat_id || !cJSON_IsString(id))
         return;     // not the paired chat: ignore silently
     uint8_t mac[6];
     wol_pc_t pc;
-    bool found = cJSON_IsString(data) && tg_parse_wake_data(data->valuestring, mac) && wol_pc_find(mac, &pc);
+    tg_act_t act = cJSON_IsString(data) ? tg_parse_action(data->valuestring, mac) : TG_ACT_NONE;
+    bool found = act == TG_ACT_WAKE && wol_pc_find(mac, &pc);
     // always answered, else the button keeps spinning
     cJSON *j = cJSON_CreateObject();
     cJSON_AddStringToObject(j, "callback_query_id", id->valuestring);
-    if (!found)
+    if (act == TG_ACT_WAKE && !found)
         cJSON_AddStringToObject(j, "text", "Máy này không còn trong danh sách. Gõ /list để xem lại.");
     char *body = cJSON_PrintUnformatted(j);
     cJSON_Delete(j);
     if (body)
         tg_request(c->token, "answerCallbackQuery", body, 15000, false);
     free(body);
-    if (found) {
-        ESP_LOGI(TAG, "button: wake %s", pc.mac);
-        do_wake(c, &pc);
+    switch (act) {
+    case TG_ACT_WAKE:
+        if (found) {
+            ESP_LOGI(TAG, "button: wake %s", pc.mac);
+            do_wake(c, &pc);
+        }
+        break;
+    case TG_ACT_WAKE_ALL:
+        do_wake_all(c);
+        break;
+    case TG_ACT_LIST:
+        do_list(c);
+        break;
+    case TG_ACT_STATUS:
+        do_status(c);
+        break;
+    case TG_ACT_REFRESH:
+        if (cJSON_IsNumber(mid))
+            edit_list(c, c->chat_id, (int64_t)mid->valuedouble);
+        break;
+    default:
+        break;
     }
 }
 
@@ -366,7 +491,10 @@ static void handle_message(const wol_config_t *c, int64_t chat, const char *text
     case TG_CMD_STATUS:
         do_status(c);
         break;
+    case TG_CMD_MENU:
     case TG_CMD_START:
+        do_menu(c);
+        break;
     case TG_CMD_HELP:
         send_text_with(c->token, c->chat_id, HELP);
         break;
@@ -386,10 +514,25 @@ static void fetch_username(const char *token)
     cJSON_Delete(j);
 }
 
+// Registers the slash-command menu (the ☰ button) once per connection. Idempotent.
+static void register_commands(const char *token)
+{
+    const char *body =
+        "{\"commands\":["
+        "{\"command\":\"menu\",\"description\":\"Bảng điều khiển\"},"
+        "{\"command\":\"list\",\"description\":\"Danh sách máy tính\"},"
+        "{\"command\":\"bat\",\"description\":\"Bật máy tính\"},"
+        "{\"command\":\"trangthai\",\"description\":\"Trạng thái máy in và ESP32\"},"
+        "{\"command\":\"help\",\"description\":\"Trợ giúp\"}"
+        "]}";
+    tg_request(token, "setMyCommands", body, 15000, false);
+}
+
 static void bot_task(void *arg)
 {
     int64_t offset = 0;
     bool synced = false;        // old updates skipped since boot / token change
+    bool cmds_set = false;      // setMyCommands sent for the current token
     char last_token[96] = "";
     int backoff_s = 5;
     int boot_tries = BOOT_MSG_TRIES;    // the "ESP32 started" message; 0 once sent or given up
@@ -402,6 +545,7 @@ static void bot_task(void *arg)
             s_state = "off";
             set_error(NULL);
             boot_tries = 0;             // turned on later: that is no news of a start
+            cmds_set = false;
             memset(s_wait, 0, sizeof(s_wait));
             ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10000));
             continue;
@@ -409,6 +553,7 @@ static void bot_task(void *arg)
         if (strcmp(c->token, last_token)) {
             snprintf(last_token, sizeof(last_token), "%s", c->token);
             synced = false;
+            cmds_set = false;
             s_username[0] = 0;
             memset(s_wait, 0, sizeof(s_wait));
         }
@@ -477,6 +622,10 @@ static void bot_task(void *arg)
         if (!synced) {
             synced = true;
             ESP_LOGI(TAG, "connected%s%s, old messages skipped", s_username[0] ? " as " : "", s_username);
+        }
+        if (!cmds_set) {
+            register_commands(c->token);
+            cmds_set = true;
         }
         if (boot_tries > 0) {
             if (!c->chat_id || send_boot_message(c) == ESP_OK)
